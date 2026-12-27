@@ -1,0 +1,10 @@
+# Ignorar todo por defecto (evita subir app/, isos/, updates/, 3ds/, logs/, etc.)
+*
+
+# Permitir únicamente los archivos propios del repositorio
+!.gitignore
+!README.md
+!install.sh
+!launch-coreoflight.sh
+!verificar-copias.sh
+!skylanders-core-of-light.desktop.example

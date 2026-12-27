@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Skylanders: Core of Light
+Comment=Launcher para los seis juegos recompilados de Xbox 360 y los cinco juegos de Nintendo 3DS
+Exec=launch-coreoflight.sh
+Icon=skylanders-core-of-light
+Type=Application
+Categories=Game;
+Terminal=false
