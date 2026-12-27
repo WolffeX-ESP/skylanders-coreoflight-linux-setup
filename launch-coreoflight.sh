@@ -1,35 +1,45 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Lanza Skylanders: Core of Light desde este repositorio.
-# Rutas dinamicas basadas en SCRIPT_DIR. Sin rutas personales fijas.
+# Lanza Skylanders: Core of Light usando el Vulkan/RADV del sistema.
+# Por defecto usa este mismo directorio; puedes sobrescribirlo con GAME_DIR.
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+GAME_DIR="${GAME_DIR:-${SCRIPT_DIR}}"
+APP_DIR="${GAME_DIR}/app"
+LAUNCHER_EXE="${APP_DIR}/coreoflight"
 
-GAME_DIR="${GAME_DIR:-${SCRIPT_DIR}/../Skylanders}"
-LAUNCHER_EXE="${GAME_DIR}/app/coreoflight"
+log() { printf "[launch] %s\n" "$*"; }
+err() { printf "[launch][error] %s\n" "$*" >&2; }
 
-log() { printf '[launch] %s\n' "$*"; }
-err() { printf '[launch][error] %s\n' "$*" >&2; }
+# Evita heredar drivers Vulkan o caches personalizados (p. ej. PengVIn / mesa-inst).
+if [[ "${VK_DRIVER_FILES:-}" == *PengVIn* || "${VK_DRIVER_FILES:-}" == *mesa-inst* ]]; then
+    unset VK_DRIVER_FILES
+fi
+if [[ "${VK_ICD_FILENAMES:-}" == *PengVIn* || "${VK_ICD_FILENAMES:-}" == *mesa-inst* ]]; then
+    unset VK_ICD_FILENAMES
+fi
+if [[ "${MESA_SHADER_CACHE_DIR:-}" == *PengVIn* ]]; then
+    unset MESA_SHADER_CACHE_DIR
+fi
 
-main() {
-    if [ ! -d "${GAME_DIR}" ]; then
-        err "No se encontro el directorio del juego en ${GAME_DIR}. Defina GAME_DIR si esta en otro lugar."
-        return 1
+if [[ ! -d "${APP_DIR}" ]]; then
+    err "No existe ${APP_DIR}. Ejecuta primero ./install.sh (o define GAME_DIR)."
+    exit 1
+fi
+
+if [[ ! -x "${LAUNCHER_EXE}" ]]; then
+    found="$(find "${APP_DIR}" -maxdepth 3 -type f -executable -name "*coreoflight*" 2>/dev/null | head -n 1 || true)"
+    if [[ -n "${found}" ]]; then
+        LAUNCHER_EXE="${found}"
     fi
+fi
 
-    if [ ! -f "${LAUNCHER_EXE}" ] && [ ! -x "${LAUNCHER_EXE}" ]; then
-        # Intentar localizar el ejecutable del launcher con nombre generico
-        LAUNCHER_EXE="$(find "${GAME_DIR}/app" -maxdepth 1 -type f -executable -name '*coreoflight*' 2>/dev/null | head -n 1 || true)"
-    fi
+if [[ ! -x "${LAUNCHER_EXE}" ]]; then
+    err "No se encontro el ejecutable de Core of Light en ${APP_DIR}. Ejecuta ./install.sh."
+    exit 1
+fi
 
-    if [ -z "${LAUNCHER_EXE:-}" ] || [ ! -x "${LAUNCHER_EXE}" ]; then
-        err "No se encontro el ejecutable del launcher en ${GAME_DIR}/app."
-        return 1
-    fi
-
-    log "Lanzando: ${LAUNCHER_EXE}"
-    exec "${LAUNCHER_EXE}" "$@"
-}
-
-main "$@"
+cd -- "$(dirname -- "${LAUNCHER_EXE}")"
+log "Lanzando: ${LAUNCHER_EXE}"
+exec "${LAUNCHER_EXE}" "$@"
