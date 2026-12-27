@@ -3,6 +3,7 @@
 
 # Permitir únicamente los archivos propios del repositorio
 !.gitignore
+!LICENSE
 !README.md
 !install.sh
 !launch-coreoflight.sh
